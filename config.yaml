@@ -1,0 +1,297 @@
+﻿model_list:
+  # ===== Tier 1: Gemini 4 Hydrogen — 5 RPM / 250k TPM / 20 RPD per project =====
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-4-hydrogen
+      api_key: os.environ/GEMINI_API_KEY_1
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 60
+      order: 1
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-4-hydrogen
+      api_key: os.environ/GEMINI_API_KEY_2
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 60
+      order: 2
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-4-hydrogen
+      api_key: os.environ/GEMINI_API_KEY_3
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 60
+      order: 3
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-4-hydrogen
+      api_key: os.environ/GEMINI_API_KEY_4
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 60
+      order: 4
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-4-hydrogen
+      api_key: os.environ/GEMINI_API_KEY_5
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 60
+      order: 5
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-4-hydrogen
+      api_key: os.environ/GEMINI_API_KEY_6
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 60
+      order: 6
+
+  # ===== Tier 2: Gemini 3.8 Flash — 5 RPM / 250k TPM / 20 RPD per project =====
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY_1
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 120
+      order: 7
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY_2
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 120
+      order: 8
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY_3
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 120
+      order: 9
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY_4
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 120
+      order: 10
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY_5
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 120
+      order: 11
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY_6
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 30
+      cooldown_time: 120
+      order: 12
+
+  # ===== Tier 3: Gemini 3.6 Flash — 5 RPM / 250k TPM / 20 RPD per project =====
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.6-flash
+      api_key: os.environ/GEMINI_API_KEY_1
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 13
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.6-flash
+      api_key: os.environ/GEMINI_API_KEY_2
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 14
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.6-flash
+      api_key: os.environ/GEMINI_API_KEY_3
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 15
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.6-flash
+      api_key: os.environ/GEMINI_API_KEY_4
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 16
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.6-flash
+      api_key: os.environ/GEMINI_API_KEY_5
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 17
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.6-flash
+      api_key: os.environ/GEMINI_API_KEY_6
+      rpm: 5
+      tpm: 250000
+      rpd: 20
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 18
+
+  # ===== Tier 4: Gemini 3.5 Flash-Lite — 10 RPM / 500 RPD per project =====
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY_1
+      rpm: 10
+      tpm: 250000
+      rpd: 500
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 19
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY_2
+      rpm: 10
+      tpm: 250000
+      rpd: 500
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 20
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY_3
+      rpm: 10
+      tpm: 250000
+      rpd: 500
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 21
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY_4
+      rpm: 10
+      tpm: 250000
+      rpd: 500
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 22
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY_5
+      rpm: 10
+      tpm: 250000
+      rpd: 500
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 23
+  - model_name: gemini-free-cascade
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY_6
+      rpm: 10
+      tpm: 250000
+      rpd: 500
+      daily_reset_time: "08:00"
+      timeout: 60
+      cooldown_time: 120
+      order: 24
+
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 2
+  allowed_fails: 2
+  cooldown_time: 120
+  retry_policy:
+    RateLimitErrorRetries: 3
+    TimeoutErrorRetries: 2
+    InternalServerErrorRetries: 2
+    ServiceUnavailableErrorRetries: 2
+  enable_pre_call_checks: true
+  optional_pre_call_checks:
+    - enforce_model_rate_limits
+    - prompt_caching
+
+litellm_settings:
+  request_timeout: 120
+  cache: true
+  cache_params:
+    type: "local"
+    ttl: 3600
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
