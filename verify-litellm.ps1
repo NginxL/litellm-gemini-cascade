@@ -72,7 +72,11 @@ try {
         -Headers @{ Authorization = "Bearer $env:LITELLM_MASTER_KEY"; "Content-Type" = "application/json; charset=utf-8" } `
         -Body $bodyBytes -UseBasicParsing -TimeoutSec 180
     $json = $resp.Content | ConvertFrom-Json
-    Write-Host "CASCADE OK: $($json.choices[0].message.content)"
+    $content = [string]$json.choices[0].message.content
+    if ($resp.StatusCode -ne 200 -or [string]::IsNullOrWhiteSpace($content)) {
+        throw "Empty completion content (finish_reason=$($json.choices[0].finish_reason)). Check quota and upstream availability."
+    }
+    Write-Host "CASCADE OK: $content"
     Write-Host "Served by (id):   $($resp.Headers['x-litellm-model-id'])"
     Write-Host "Served by (name): $($resp.Headers['x-litellm-model-name'])"
 } catch {
@@ -82,4 +86,5 @@ try {
         $msg = $reader.ReadToEnd()
     }
     Write-Host "CASCADE FAIL: $msg"
+    exit 1
 }

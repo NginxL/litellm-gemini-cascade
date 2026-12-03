@@ -1,141 +1,278 @@
 <div align="center">
 
-# ⚡ LiteLLM Gemini Free Cascade
+<img src="assets/banner.svg" alt="LiteLLM Gemini Cascade" width="100%" />
 
-**A high-availability, zero-cost LLM gateway built on LiteLLM. Unifies 24 Gemini deployments across 6 Google Cloud projects into a single, bulletproof OpenAI-compatible API.**
+[![CI](https://github.com/wwewtech/litellm-gemini-cascade/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wwewtech/litellm-gemini-cascade/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![LiteLLM 1.110.2](https://img.shields.io/badge/LiteLLM-1.110.2-green.svg)](https://github.com/BerriAI/litellm)
+[![Docker ready](https://img.shields.io/badge/Docker-ready-2496ED.svg?logo=docker&logoColor=white)](docker-compose.yml)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Discussions](https://img.shields.io/badge/Discussions-open-6f42c1.svg?logo=github)](https://github.com/wwewtech/litellm-gemini-cascade/discussions)
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![LiteLLM](https://img.shields.io/badge/Engine-LiteLLM%20Proxy-hexcolor?style=flat-square&color=22c55e&logo=fastapi)](https://github.com/BerriAI/litellm)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-informational?style=flat-square)](https://github.com/wwewtech/litellm-gemini-cascade)
-[![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
-[![Status](https://img.shields.io/badge/Status-Active%20%2F%20Production--Ready-success?style=flat-square)](#)
+**One OpenAI-compatible endpoint. Four Gemini tiers. Optional multi-key failover.**
+
+<a href="#quick-start">Quick start</a> ·
+<a href="#docker">Docker</a> ·
+<a href="#configuration">Configuration</a> ·
+<a href="#optional-multi-key-mode">Multi-key</a> ·
+<a href="#client-integration">Examples</a> ·
+<a href="#security">Security</a> ·
+<a href="CONTRIBUTING.md">Contributing</a>
 
 </div>
 
 ---
 
-## 📌 Overview
+## Why use it
 
-**LiteLLM Gemini Free Cascade** abstracts Google AI Studio's free-tier rate limits (RPM/RPD) behind a intelligent local proxy (`http://127.0.0.1:4000/v1`). Clients like **OpenCode**, **Cursor**, **Claude Code**, or custom AI agents communicate with a single model alias (`gemini-free-cascade`), while the proxy autonomously manages model tiers, key load-balancing, pre-call quota enforcement, in-memory caching, and seamless failovers.
+- **One stable alias** for OpenCode, the OpenAI SDK, or any OpenAI-compatible client.
+- **OpenAI-compatible API** at `/v1/chat/completions` and `/v1/models`, including streaming.
+- **Automatic fallback** when a model is rate-limited, times out, or is unavailable.
+- **Pre-call quota guard** for RPM and RPD, before a request reaches Google.
+- **In-memory prompt cache** for repeated requests.
+- **Optional multi-key load balancing** across deployments in the same tier.
+- **Local-first**: the proxy binds to `127.0.0.1` and reads secrets from `.env`.
+- **Windows native or Docker** on Windows, Linux, and macOS.
 
-```
-Client Request (OpenCode / Cursor / API)
-                │
-                ▼
-┌──────────────────────────────────────────────┐
-│       LiteLLM Proxy (127.0.0.1:4000)         │
-│  ┌────────────────────────────────────────┐  │
-│  │ 1. Local In-Memory Cache (<20ms hit)   │  │
-│  └───────────────────┬────────────────────┘  │
-│                      │ miss                  │
-│  ┌───────────────────▼────────────────────┐  │
-│  │ 2. Pre-Call Rate Limit Check (RPD/RPM) │  │
-│  └───────────────────┬────────────────────┘  │
-│                      │ OK                    │
-│  ┌───────────────────▼────────────────────┐  │
-│  │ 3. 4-Tier Smart Cascade Router         │  │
-│  └────────────────────────────────────────┘  │
-└──────────────────────┬───────────────────────┘
-                       │
-      ┌────────────────┼────────────────┬────────────────┐
-      │ Tier 1 (1–6)   │ Tier 2 (7–12)  │ Tier 3 (13–18) │ Tier 4 (19–24)
-      ▼                ▼                ▼                ▼
-┌────────────┐   ┌────────────┐   ┌────────────┐   ┌────────────┐
-│ Gemini 4   │   │ Gemini 3.8 │   │ Gemini 3.6 │   │ Gemini 3.5 │
-│ Hydrogen   │──>│ Flash      │──>│ Flash      │──>│ Flash-Lite │
-│ (120 RPD)  │   │ (120 RPD)  │   │ (120 RPD)  │   │ (3000 RPD) │
-└────────────┘   └────────────┘   └────────────┘   └────────────┘
-```
+This is a bring-your-own-key (BYOK) tool. It does not create accounts, projects, or keys for you. One Gemini API key is enough to start.
 
 ---
 
-## 📐 Architecture & Cascade Tiers
+## Contents
 
-Requests are automatically routed in priority order (`order` 1 to 24). Within each tier, requests are balanced across 6 distinct API keys using `simple-shuffle`:
-
-| Tier | Priority | Model | Active Keys | Per-Key Quota | Aggregate Capacity | Timeout | Cooldown |
-| :--- | :---: | :--- | :---: | :--- | :--- | :---: | :---: |
-| **Tier 1** | `1 – 6` | `gemini/gemini-4-hydrogen` | 6 | 5 RPM / 250k TPM / 20 RPD | **30 RPM / 120 RPD** | 30s | 60s |
-| **Tier 2** | `7 – 12` | `gemini/gemini-3.8-flash` | 6 | 5 RPM / 250k TPM / 20 RPD | **30 RPM / 120 RPD** | 30s | 120s |
-| **Tier 3** | `13 – 18` | `gemini/gemini-3.6-flash` | 6 | 5 RPM / 250k TPM / 20 RPD | **30 RPM / 120 RPD** | 60s | 120s |
-| **Tier 4** | `19 – 24` | `gemini/gemini-3.5-flash-lite` | 6 | 10 RPM / 250k TPM / 500 RPD | **60 RPM / 3000 RPD** | 60s | 120s |
-
-- **Daily Total Capacity:** **3,360 requests / day** (360 top-tier reasoning calls + 3,000 Flash-Lite calls).
-- **Peak Aggregate Throughput:** Up to **150 RPM**.
-- **Daily Quota Reset:** `08:00` UTC daily.
-
----
-
-## 🔥 Key Technical Highlights
-
-- ⚡ **Pre-Call Quota Guard (`enforce_model_rate_limits`)**: Tracks RPM and RPD counters *before* making network calls to Google, avoiding unnecessary 429 errors and latency penalties.
-- 🛡️ **Adaptive Retry & Failover Policy**:
-  - `num_retries: 2` with granular error mapping:
-    - `RateLimitErrorRetries: 3`
-    - `TimeoutErrorRetries: 2`
-    - `InternalServerErrorRetries: 2`
-    - `ServiceUnavailableErrorRetries: 2`
-  - `allowed_fails: 2` before temporarily marking a deployment unhealthy.
-- 🚀 **In-Memory Caching**: Identical prompts return in **<20ms** without consuming API quota (`ttl: 3600`s).
-- 🧹 **Self-Cleaning Log Management**: `start-litellm.ps1` automatically rotates logs when `litellm.log` exceeds 5MB. Forced offline model cost mapping (`LITELLM_LOCAL_MODEL_COST_MAP=True`) guarantees sub-second proxy startup.
-- 🔍 **Automated Diagnostics**: `verify-litellm.ps1` scans `.env`, checks upstream Google API access for each key, verifies registered deployments, and executes a real completion test.
+- [Why use it](#why-use-it)
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Docker](#docker)
+- [Linux systemd](#linux-systemd)
+- [Configuration](#configuration)
+- [Optional multi-key mode](#optional-multi-key-mode)
+- [Client integration](#client-integration)
+- [Security](#security)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [Roadmap](#roadmap)
+- [Legal and responsible use](#legal-and-responsible-use)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
 
 ---
 
-## 🛠️ Quick Start (Windows)
+## How it works
 
-### 1. Prerequisites & Virtual Environment
+<img src="assets/architecture.svg" alt="Request flow: client to LiteLLM proxy to four Gemini tiers" width="100%" />
+
+The proxy exposes a single model alias, `gemini-free-cascade`, and routes each request in priority order:
+
+1. **Gemini 4 Hydrogen** — strongest reasoning
+2. **Gemini 3.8 Flash** — balanced fallback
+3. **Gemini 3.6 Flash** — balanced fallback
+4. **Gemini 3.5 Flash-Lite** — high daily quota
+
+The model IDs above are examples from the author's AI Studio account. If your account exposes different IDs, update `config.yaml` and the `TIERS` table in `generate_config.py`, then run the tests.
+
+The proxy exposes `/v1/chat/completions` and `/v1/models`; health checks use `/health/liveliness`.
+
+The shipped `config.yaml` uses **one key and four deployments**. If you add more keys, each tier gets one deployment per key and LiteLLM load-balances within the tier. Keep every deployment in a tier on the same `order` value; a unique order per key creates 4xN fallback levels and can exhaust LiteLLM's fallback budget.
+
+---
+
+## Quick start
+
+### Windows (native)
+
+**Prerequisites:** Windows 10/11, PowerShell 5.1+, Python 3.10+, and one Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
 
 ```powershell
-# Clone repo
 git clone https://github.com/wwewtech/litellm-gemini-cascade.git
 cd litellm-gemini-cascade
 
-# Setup virtual environment and install dependencies
 python -m venv .venv
-.\.venv\Scripts\pip install "litellm[proxy]"
-```
-
-### 2. Configure Environment
-
-Copy `.env.example` to `.env` and insert your Google AI Studio API keys:
-
-```powershell
+.\.venv\Scripts\pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Edit `.env`:
-```env
-GEMINI_API_KEY_1=AQ.Ab8RN6...
-GEMINI_API_KEY_2=AQ.Ab8RN6...
-GEMINI_API_KEY_3=AQ.Ab8RN6...
-GEMINI_API_KEY_4=AQ.Ab8RN6...
-GEMINI_API_KEY_5=AQ.Ab8RN6...
-GEMINI_API_KEY_6=AQ.Ab8RN6...
+Edit `.env` and set at least:
 
+```env
+GEMINI_API_KEY_1=AQ...
 LITELLM_MASTER_KEY=sk-local-litellm
 ```
 
-### 3. Launch & Verify Proxy
+Use the full key from the **Copy key** action in AI Studio. Current AI Studio keys can start with `AQ.` and are 53 characters; older keys start with `AIza` and are 39 characters. The shortened value shown in the key list will not work.
+
+Start and verify:
 
 ```powershell
-# Start / Restart proxy
 powershell -ExecutionPolicy Bypass -File .\restart-litellm.ps1
-
-# Run diagnostic verification
 powershell -ExecutionPolicy Bypass -File .\verify-litellm.ps1
 ```
 
-*(Optional)* Install Windows Autostart task (starts hidden on user login):
+Optional Windows autostart:
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install-autostart.ps1
 ```
 
+Remove it later with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\uninstall-autostart.ps1
+```
+
+### Manual start
+
+```powershell
+.\.venv\Scripts\litellm --config config.yaml --host 127.0.0.1 --port 4000
+```
+
+The manual command assumes `GEMINI_API_KEY_1` and `LITELLM_MASTER_KEY` are already in the environment. `start-litellm.ps1` loads `.env` for you, rotates `litellm.log` above 5 MB, prefers `config.generated.yaml` when it exists, and accepts `-Config` for a custom file:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-litellm.ps1 -Config .\my-config.yaml
+```
+
+`restart-litellm.ps1` accepts the same `-Config` parameter.
+
 ---
 
-## 💻 Client Integration Examples
+## Docker
 
-### OpenCode (`opencode.jsonc`)
+Docker is the recommended path on Linux and macOS, and works on Windows with Docker Desktop.
+
+**Prerequisites:** Docker Desktop or Docker Engine with Compose v2.
+
+```bash
+cp .env.example .env
+# edit .env: set GEMINI_API_KEY_1 and LITELLM_MASTER_KEY
+
+docker compose up -d --build
+docker compose logs -f litellm
+```
+
+The compose file publishes the proxy on `127.0.0.1:4000` only and mounts `config.yaml` read-only. The container runs as a non-root user, drops Linux capabilities, and enables `no-new-privileges`. If you generated a multi-key config, start with the override so the container can pick it up:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.multi-key.yml up -d --build
+```
+
+Verify:
+
+```bash
+curl http://127.0.0.1:4000/v1/chat/completions \
+  -H "Authorization: Bearer sk-local-litellm" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"gemini-free-cascade","messages":[{"role":"user","content":"Ping"}]}'
+```
+
+Stop:
+
+```bash
+docker compose down
+```
+
+If you started with the multi-key override, pass the same `-f` flags to `down`:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.multi-key.yml down
+```
+
+---
+
+## Linux systemd
+
+For a long-running Linux deployment, use the example unit. It runs the proxy
+from `/opt/litellm-gemini-cascade` as a dedicated user, binds to
+`127.0.0.1:4000`, sources `.env`, and restarts on failure.
+
+See [`deploy/systemd/README.md`](deploy/systemd/README.md) for installation,
+logs, and multi-key mode.
+
+---
+
+## Configuration
+
+The default `config.yaml` is intentionally conservative: one key, four tiers, and quotas matching a typical free-tier project. Tune the values to your own limits.
+
+| Setting | Where | Purpose |
+| --- | --- | --- |
+| `model_name` | `model_list` | Public alias: `gemini-free-cascade` |
+| `order` | `litellm_params` | Tier priority `1` to `4`; same order is load-balanced |
+| `rpm`, `tpm`, `rpd` | `litellm_params` | Per-deployment quotas, enforced before the upstream call |
+| `daily_reset_time` | `litellm_params` | UTC hour when daily counters reset (`08:00` in the shipped config) |
+| `timeout` | `litellm_params` | Per-request timeout |
+| `cooldown_time` | `litellm_params` / `router_settings` | How long a failed deployment is skipped |
+| `num_retries`, `retry_policy` | `router_settings` | Retries per error type |
+| `max_fallbacks` | `router_settings` | Fallback hop limit |
+| `cache`, `cache_params` | `litellm_settings` | Local in-memory cache and TTL |
+| `master_key` | `general_settings` | Client authentication |
+
+After editing `config.yaml`, restart the proxy with `.\restart-litellm.ps1` (native) or `docker compose up -d --force-recreate` (Docker).
+
+### Environment variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `GEMINI_API_KEY_1` | Yes | Primary Gemini API key. |
+| `GEMINI_API_KEY_2..N` | No | Additional keys for multi-key mode. |
+| `LITELLM_MASTER_KEY` | Yes | Client authentication key for the proxy. |
+| `CONFIG_FILE` | Docker only | Override the config path inside the container. |
+| `HOST`, `PORT` | Docker only | Override the container bind address and port (update the compose port mapping too). |
+
+`config.yaml` and `config.generated.yaml` reference keys through `os.environ/...`; no key values are stored in the repository.
+
+### Default capacity: one key
+
+| Tier | `order` | Model | Configured quota | Role |
+| :--- | :---: | :--- | :--- | :--- |
+| **Tier 1** | `1` | `gemini/gemini-4-hydrogen` | 5 RPM / 250k TPM / 20 RPD | Strongest reasoning |
+| **Tier 2** | `2` | `gemini/gemini-3.8-flash` | 5 RPM / 250k TPM / 20 RPD | First fallback |
+| **Tier 3** | `3` | `gemini/gemini-3.6-flash` | 5 RPM / 250k TPM / 20 RPD | Second fallback |
+| **Tier 4** | `4` | `gemini/gemini-3.5-flash-lite` | 10 RPM / 250k TPM / 500 RPD | High daily quota |
+
+**Configured headroom with one key:** up to **25 RPM across the four models** and **560 RPD** (20 + 20 + 20 + 500).
+
+Free-tier quotas are per project and per model, and Google can change them. The proxy enforces only the numbers in `config.yaml`. Check the current limits in Google AI Studio before relying on them.
+
+---
+
+## Optional multi-key mode
+
+Each additional key adds one deployment to each tier. With N keys from N separate projects, the configured headroom becomes roughly **N x 25 RPM** and **N x 560 RPD**. Keys in the same project share quota, so they do not multiply it.
+
+Add the keys to `.env`:
+
+```env
+GEMINI_API_KEY_2=AQ...
+GEMINI_API_KEY_3=AQ...
+```
+
+Generate a multi-key config:
+
+```powershell
+# Explicit count
+python generate_config.py --keys 6
+
+# Or read active GEMINI_API_KEY_1..N values from .env
+python generate_config.py --keys auto
+```
+
+Keys must be contiguous from `1`; the generator rejects gaps. The script writes `config.generated.yaml` (gitignored, environment references only) and prints the deployment count. `start-litellm.ps1` automatically prefers it when it exists; otherwise it uses the single-key `config.yaml`. Delete `config.generated.yaml` to return to the default.
+
+The generated config references `GEMINI_API_KEY_1..N`; make sure those values exist in `.env`. Docker-only users can generate the file on the host with Python 3.10+ and then use the multi-key compose override.
+
+Only use additional keys and projects you are authorized to use. The project does not help create accounts or bypass provider limits.
+
+---
+
+## Client integration
+
+Any OpenAI-compatible client needs the base URL `http://127.0.0.1:4000/v1`, the master key, and the model alias `gemini-free-cascade`.
+
+Ready-to-copy files live in [`examples/`](examples/).
+
+### OpenCode
 
 ```jsonc
 {
@@ -150,7 +287,7 @@ powershell -ExecutionPolicy Bypass -File .\install-autostart.ps1
       },
       "models": {
         "gemini-free-cascade": {
-          "name": "Gemini Cascade (Hydrogen → 3.8 → 3.6 → Flash-Lite)"
+          "name": "Gemini Cascade (Hydrogen -> 3.8 -> 3.6 -> Flash-Lite)"
         }
       }
     }
@@ -158,14 +295,16 @@ powershell -ExecutionPolicy Bypass -File .\install-autostart.ps1
 }
 ```
 
-### Python (`openai` SDK)
+Full file: [`examples/opencode.jsonc`](examples/opencode.jsonc). If you changed `LITELLM_MASTER_KEY`, update `apiKey` to match.
+
+### Python
 
 ```python
 from openai import OpenAI
 
 client = OpenAI(
     base_url="http://127.0.0.1:4000/v1",
-    api_key="sk-local-litellm"
+    api_key="sk-local-litellm",
 )
 
 response = client.chat.completions.create(
@@ -176,55 +315,184 @@ response = client.chat.completions.create(
 print(response.choices[0].message.content)
 ```
 
-### cURL Test
+Full file: [`examples/python_client.py`](examples/python_client.py).
+
+### cURL
 
 ```bash
 curl http://127.0.0.1:4000/v1/chat/completions \
   -H "Authorization: Bearer sk-local-litellm" \
   -H "Content-Type: application/json" \
-  -d '{
-    "model": "gemini-free-cascade",
-    "messages": [{"role": "user", "content": "Ping"}]
-  }'
+  -d '{"model":"gemini-free-cascade","messages":[{"role":"user","content":"Ping"}]}'
 ```
+
+Full file: [`examples/curl.sh`](examples/curl.sh).
 
 ---
 
-## 📂 Project Structure
+## Security
 
-```
-.
-├── .env.example          # Template for Gemini API keys
-├── .gitignore            # Excludes secrets, logs, and venv
-├── README.md             # Project documentation
-├── config.yaml           # LiteLLM 24-deployment cascade configuration
-├── install-autostart.ps1 # Installs Windows startup script
-├── restart-litellm.ps1   # Kills existing proxy and starts fresh process
-├── start-litellm.ps1     # Core launcher with environment loading & log rotation
-├── test-request.json     # Sample API payload for manual testing
-└── verify-litellm.ps1    # Automated health checker & integration tester
-```
+This is a local, single-user proxy, not a hardened multi-tenant gateway.
+
+- The proxy binds to `127.0.0.1`. Do not expose it on `0.0.0.0` without a TLS-terminating reverse proxy, per-client authentication, and network access controls. The proxy has no built-in TLS.
+- The master key is shared by all clients. Per-client virtual keys and budgets are on the roadmap.
+- `.env` is gitignored. Keep it out of archives, screenshots, and issues. On Windows you can restrict it to your user:
+
+  ```powershell
+  icacls .env /inheritance:r /grant:r "$env:USERNAME:(R)"
+  ```
+
+- Change `LITELLM_MASTER_KEY` from the example value if you expose the proxy beyond your own account:
+
+  ```powershell
+  [guid]::NewGuid().ToString("N")
+  ```
+
+- Logs can contain prompts and completions. Redact them before sharing.
+- Docker publishes the port on `127.0.0.1` only, runs the container as a non-root user, drops Linux capabilities, and enables `no-new-privileges`.
+- The repository contains no API keys. `config.generated.yaml` contains only environment-variable references.
+
+Please report vulnerabilities privately. See [SECURITY.md](SECURITY.md).
 
 ---
 
-## ❓ Troubleshooting & FAQ
+## Troubleshooting
 
 <details>
 <summary><b>400 FAILED_PRECONDITION: User location is not supported</b></summary>
 
-Google Gemini API restricts access in certain countries or datacenter IP blocks. If your egress IP (VPN/Proxy) changes to an unsupported region, Gemini will return a 400 error. Switch your node/VPN to US, DE, NL, FI, JP, or SG, then run `.\verify-litellm.ps1`.
+Google Gemini restricts access in some countries and datacenter IP ranges. If your egress IP changes to an unsupported region, Gemini returns a 400 error. Switch to a supported region and run `.\verify-litellm.ps1`.
 </details>
 
 <details>
-<summary><b>How do I add more API keys?</b></summary>
+<summary><b>401 / 403 with a new AQ. key</b></summary>
 
-1. Add `GEMINI_API_KEY_7`, `GEMINI_API_KEY_8`... to `.env`.
-2. Duplicate tier blocks in `config.yaml` with corresponding `api_key: os.environ/GEMINI_API_KEY_N` and order sequence.
-3. Run `.\restart-litellm.ps1`. `verify-litellm.ps1` will automatically detect all new keys.
+New AI Studio keys can start with `AQ.` and are valid. Make sure you copied the **full key** via **Copy key** (current `AQ.` keys are 53 characters; older `AIza` keys are 39), not the shortened value shown in the key list. Also confirm the key is allowed to use the model in `config.yaml`.
+</details>
+
+<details>
+<summary><b>429 or empty completion</b></summary>
+
+The configured RPM/RPD limit was reached or the upstream model is temporarily unavailable. Wait for the daily reset, check the Google AI Studio quota page, or optionally add another key from a project you are authorized to use. `verify-litellm.ps1` prints the upstream error body.
+</details>
+
+<details>
+<summary><b>How do I add more keys?</b></summary>
+
+1. Add `GEMINI_API_KEY_2..N` to `.env`.
+2. Run `python generate_config.py --keys N` (or `--keys auto`).
+3. Run `.\restart-litellm.ps1`.
+
+Keep all keys in a tier on the same `order` value. `verify-litellm.ps1` automatically detects every `GEMINI_API_KEY_N`.
+</details>
+
+<details>
+<summary><b>Docker container is unhealthy</b></summary>
+
+Check `docker compose logs -f litellm`. Make sure `.env` exists and contains `LITELLM_MASTER_KEY` and at least `GEMINI_API_KEY_1`. Validate the config with:
+
+```bash
+docker compose run --rm --entrypoint litellm litellm --config /app/config.yaml --validate_config
+```
+</details>
+
+<details>
+<summary><b>The proxy does not start</b></summary>
+
+Check `litellm.log` in the repository root. Make sure `.venv\Scripts\litellm.exe` exists, `.env` contains `LITELLM_MASTER_KEY`, and `config.yaml` or `config.generated.yaml` is valid YAML. Validate with:
+
+```powershell
+.\.venv\Scripts\litellm --config config.yaml --validate_config
+```
+
+If you use `config.generated.yaml`, validate that file instead.
+</details>
+
+<details>
+<summary><b>Port 4000 is already in use</b></summary>
+
+Find the listener with `Get-NetTCPConnection -LocalPort 4000 -State Listen` and stop the process, or change the port in `start-litellm.ps1` and in your client base URL.
+</details>
+
+<details>
+<summary><b>Old keys or models after editing .env</b></summary>
+
+Regenerate the multi-key config with `python generate_config.py --keys auto`, or delete `config.generated.yaml` to use the single-key `config.yaml`.
+</details>
+
+<details>
+<summary><b>Clients get 401 Unauthorized</b></summary>
+
+The client `apiKey` / `Authorization: Bearer ...` value must match `LITELLM_MASTER_KEY` in `.env`.
+</details>
+
+<details>
+<summary><b>404 model not found</b></summary>
+
+The model ID in `config.yaml` may not be available to your account. Check the IDs in AI Studio, then update `config.yaml` and the `TIERS` table in `generate_config.py`.
+</details>
+
+<details>
+<summary><b>Docker multi-key override fails</b></summary>
+
+The override expects `config.generated.yaml` in the repository root. Generate it first with `python generate_config.py --keys auto`, or start with the default compose file.
+</details>
+
+<details>
+<summary><b>Autostart does not start the proxy</b></summary>
+
+Re-run `install-autostart.ps1` after moving the repository, and make sure `.env` exists. Remove the entry with `uninstall-autostart.ps1`.
 </details>
 
 ---
 
-## 📄 License
+## Contributing
 
-Distributed under the [MIT License](LICENSE). Built for developers seeking reliable, zero-cost AI agent infrastructure.
+Contributions are welcome: bug reports, docs, client examples, deployment recipes, and tests. Questions and deployment recipes are also welcome in [Discussions](https://github.com/wwewtech/litellm-gemini-cascade/discussions).
+
+Key files: `config.yaml` (default), `generate_config.py` (multi-key), `start-litellm.ps1` (Windows), `docker-compose.yml`, and `tests/`.
+
+```powershell
+.\.venv\Scripts\python -m unittest discover -s tests -v
+.\.venv\Scripts\litellm --config config.yaml --validate_config
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, testing, and pull request guidelines. By participating, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security reports should follow [SECURITY.md](SECURITY.md).
+
+---
+
+## Roadmap
+
+- [x] Four-tier cascade with cache, quota guard, retries, and cooldowns
+- [x] Single-key default and optional multi-key generator
+- [x] Docker Compose, Docker build validation, CI, tests, and secret scanning
+- [ ] Per-client virtual keys and budgets
+- [ ] Prometheus metrics and request tracing
+- [ ] Native Linux/macOS scripts and a systemd unit
+- [ ] Model auto-discovery from the Gemini API
+
+See [ROADMAP.md](ROADMAP.md) for the full list and [CHANGELOG.md](CHANGELOG.md) for release notes.
+
+---
+
+## Legal and responsible use
+
+This is a BYOK router, not a way to obtain free access. **One key is the recommended default.** Multiple keys are an optional feature for keys and projects you are already authorized to use.
+
+Do not create accounts, projects, or keys to bypass quotas or evade provider limits. Free-tier quotas, model names, and provider terms can change at any time. The software is provided "as is", without warranty. You are responsible for your usage and for complying with Google's terms and the terms that apply to the keys and projects you use.
+
+---
+
+## Acknowledgements
+
+Built on [LiteLLM](https://github.com/BerriAI/litellm). Gemini and Google are trademarks of Google LLC; LiteLLM is a project of BerriAI. This project is not affiliated with either.
+
+---
+
+## License
+
+Distributed under the [MIT License](LICENSE).
+
+<div align="center">
+  <sub>If this saves you time, a star helps others find it.</sub>
+</div>

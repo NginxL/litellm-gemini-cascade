@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+__pycache__
+*.pyc
+*.log
+*.log.*
+*.bak*
+.env
+.env.*
+!.env.example
+config.generated*.yaml
+tests
+assets
+examples
+*.md
+LICENSE

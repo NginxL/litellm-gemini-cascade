@@ -1,0 +1,47 @@
+[Unit]
+Description=LiteLLM Gemini Cascade proxy
+Documentation=https://github.com/wwewtech/litellm-gemini-cascade
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=litellm
+Group=litellm
+WorkingDirectory=/opt/litellm-gemini-cascade
+EnvironmentFile=/opt/litellm-gemini-cascade/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONUTF8=1
+Environment=LITELLM_LOCAL_MODEL_COST_MAP=True
+ExecStart=/opt/litellm-gemini-cascade/.venv/bin/litellm --config /opt/litellm-gemini-cascade/config.yaml --host 127.0.0.1 --port 4000
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+ReadWritePaths=/opt/litellm-gemini-cascade
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+LimitNOFILE=65536
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=litellm-gemini-cascade
+
+[Install]
+WantedBy=multi-user.target

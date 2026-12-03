@@ -1,12 +1,36 @@
+param(
+    [string]$Config = ""
+)
+
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 
+if ($Config) {
+    $Config = (Resolve-Path -LiteralPath $Config -ErrorAction Stop).Path
+}
+
 Get-NetTCPConnection -LocalPort 4000 -State Listen -ErrorAction SilentlyContinue |
-    ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+    ForEach-Object {
+        $proc = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue
+        if ($proc -and $proc.ProcessName -match '^(litellm|python|pythonw)(\.exe)?$') {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+        } elseif ($proc) {
+            Write-Warning "Port 4000 is held by $($proc.ProcessName) (PID $($proc.Id)); not stopping it."
+        }
+    }
 Start-Sleep -Seconds 2
 
+$startScript = Join-Path $root 'start-litellm.ps1'
+$startArgs = @(
+    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
+    '-File', "`"$startScript`""
+)
+if ($Config) {
+    $startArgs += @('-Config', "`"$Config`"")
+}
+
 Start-Process -FilePath "powershell.exe" `
-    -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', (Join-Path $root 'start-litellm.ps1')) `
+    -ArgumentList $startArgs `
     -WindowStyle Hidden
 
 for ($i = 0; $i -lt 40; $i++) {
@@ -18,4 +42,4 @@ for ($i = 0; $i -lt 40; $i++) {
     } catch {}
 }
 
-throw "LiteLLM не поднялся за 40 секунд. Смотри $root\litellm.log"
+throw "LiteLLM did not start within 40 seconds. See $root\litellm.log"

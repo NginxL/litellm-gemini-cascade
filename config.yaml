@@ -1,4 +1,19 @@
-﻿model_list:
+# LiteLLM Gemini Free Cascade — default single-key config.
+#
+# This file uses GEMINI_API_KEY_1 only. One key is enough to run the cascade:
+# the four tiers use different Gemini models, and free-tier quotas are tracked
+# per model/project.
+#
+# Optional multi-key failover:
+#   1. Add GEMINI_API_KEY_2..N to .env
+#   2. Run: python generate_config.py --keys N
+#   3. Restart: .\restart-litellm.ps1
+# start-litellm.ps1 automatically prefers config.generated.yaml when present.
+#
+# Keep every deployment in a tier on the same `order` value. A unique order
+# per key turns the 4-tier cascade into 4×N fallback levels.
+
+model_list:
   # ===== Tier 1: Gemini 4 Hydrogen — 5 RPM / 250k TPM / 20 RPD per project =====
   - model_name: gemini-free-cascade
     litellm_params:
@@ -11,61 +26,6 @@
       timeout: 30
       cooldown_time: 60
       order: 1
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-4-hydrogen
-      api_key: os.environ/GEMINI_API_KEY_2
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 30
-      cooldown_time: 60
-      order: 2
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-4-hydrogen
-      api_key: os.environ/GEMINI_API_KEY_3
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 30
-      cooldown_time: 60
-      order: 3
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-4-hydrogen
-      api_key: os.environ/GEMINI_API_KEY_4
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 30
-      cooldown_time: 60
-      order: 4
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-4-hydrogen
-      api_key: os.environ/GEMINI_API_KEY_5
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 30
-      cooldown_time: 60
-      order: 5
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-4-hydrogen
-      api_key: os.environ/GEMINI_API_KEY_6
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 30
-      cooldown_time: 60
-      order: 6
 
   # ===== Tier 2: Gemini 3.8 Flash — 5 RPM / 250k TPM / 20 RPD per project =====
   - model_name: gemini-free-cascade
@@ -77,63 +37,8 @@
       rpd: 20
       daily_reset_time: "08:00"
       timeout: 30
-      cooldown_time: 120
-      order: 7
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.8-flash
-      api_key: os.environ/GEMINI_API_KEY_2
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 30
-      cooldown_time: 120
-      order: 8
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.8-flash
-      api_key: os.environ/GEMINI_API_KEY_3
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 30
-      cooldown_time: 120
-      order: 9
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.8-flash
-      api_key: os.environ/GEMINI_API_KEY_4
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 30
-      cooldown_time: 120
-      order: 10
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.8-flash
-      api_key: os.environ/GEMINI_API_KEY_5
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 30
-      cooldown_time: 120
-      order: 11
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.8-flash
-      api_key: os.environ/GEMINI_API_KEY_6
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 30
-      cooldown_time: 120
-      order: 12
+      cooldown_time: 60
+      order: 2
 
   # ===== Tier 3: Gemini 3.6 Flash — 5 RPM / 250k TPM / 20 RPD per project =====
   - model_name: gemini-free-cascade
@@ -144,66 +49,11 @@
       tpm: 250000
       rpd: 20
       daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 13
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.6-flash
-      api_key: os.environ/GEMINI_API_KEY_2
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 14
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.6-flash
-      api_key: os.environ/GEMINI_API_KEY_3
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 15
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.6-flash
-      api_key: os.environ/GEMINI_API_KEY_4
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 16
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.6-flash
-      api_key: os.environ/GEMINI_API_KEY_5
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 17
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.6-flash
-      api_key: os.environ/GEMINI_API_KEY_6
-      rpm: 5
-      tpm: 250000
-      rpd: 20
-      daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 18
+      timeout: 30
+      cooldown_time: 60
+      order: 3
 
-  # ===== Tier 4: Gemini 3.5 Flash-Lite — 10 RPM / 500 RPD per project =====
+  # ===== Tier 4: Gemini 3.5 Flash-Lite — 10 RPM / 250k TPM / 500 RPD per project =====
   - model_name: gemini-free-cascade
     litellm_params:
       model: gemini/gemini-3.5-flash-lite
@@ -212,75 +62,21 @@
       tpm: 250000
       rpd: 500
       daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 19
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.5-flash-lite
-      api_key: os.environ/GEMINI_API_KEY_2
-      rpm: 10
-      tpm: 250000
-      rpd: 500
-      daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 20
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.5-flash-lite
-      api_key: os.environ/GEMINI_API_KEY_3
-      rpm: 10
-      tpm: 250000
-      rpd: 500
-      daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 21
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.5-flash-lite
-      api_key: os.environ/GEMINI_API_KEY_4
-      rpm: 10
-      tpm: 250000
-      rpd: 500
-      daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 22
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.5-flash-lite
-      api_key: os.environ/GEMINI_API_KEY_5
-      rpm: 10
-      tpm: 250000
-      rpd: 500
-      daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 23
-  - model_name: gemini-free-cascade
-    litellm_params:
-      model: gemini/gemini-3.5-flash-lite
-      api_key: os.environ/GEMINI_API_KEY_6
-      rpm: 10
-      tpm: 250000
-      rpd: 500
-      daily_reset_time: "08:00"
-      timeout: 60
-      cooldown_time: 120
-      order: 24
+      timeout: 30
+      cooldown_time: 60
+      order: 4
 
 router_settings:
   routing_strategy: simple-shuffle
-  num_retries: 2
-  allowed_fails: 2
-  cooldown_time: 120
+  num_retries: 1
+  max_fallbacks: 4
+  allowed_fails: 0
+  cooldown_time: 60
   retry_policy:
-    RateLimitErrorRetries: 3
-    TimeoutErrorRetries: 2
-    InternalServerErrorRetries: 2
-    ServiceUnavailableErrorRetries: 2
+    RateLimitErrorRetries: 1
+    TimeoutErrorRetries: 0
+    InternalServerErrorRetries: 0
+    ServiceUnavailableErrorRetries: 0
   enable_pre_call_checks: true
   optional_pre_call_checks:
     - enforce_model_rate_limits
@@ -295,3 +91,4 @@ litellm_settings:
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
+  trusted_proxy_ranges: []

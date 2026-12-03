@@ -1,0 +1,6 @@
+# Optional override: mount config.generated.yaml into the container.
+# Generate it first: python generate_config.py --keys auto
+services:
+  litellm:
+    volumes:
+      - ./config.generated.yaml:/app/config.generated.yaml:ro

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="logoTitle">
+  <title id="logoTitle">LiteLLM Gemini Cascade logo</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="0.5" stop-color="#818cf8"/>
+      <stop offset="1" stop-color="#c084fc"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="none" stroke="#ffffff" stroke-opacity="0.16"/>
+  <rect x="8" y="8" width="240" height="120" rx="48" fill="url(#shine)"/>
+  <path d="M146 34 L80 146 H125 L104 222 L178 106 H133 Z" fill="#ffffff"/>
+  <g fill="#ffffff" opacity="0.55">
+    <rect x="72" y="228" width="28" height="8" rx="4"/>
+    <rect x="112" y="228" width="28" height="8" rx="4"/>
+    <rect x="152" y="228" width="28" height="8" rx="4"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Local-only placeholder values and documented examples"
+regexes = [
+  '''sk-local-litellm''',
+  '''PASTE_GEMINI_API_KEY_\d+''',
+  '''AQ\.\.\.''',
+  '''AQ\.Ab8RN6''',
+]
